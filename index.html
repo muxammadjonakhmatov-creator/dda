@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#2563EB" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="PDF Studio" />
+  <title>PDF Studio — Rasmlardan PDF va Hajmni Siqish</title>
+  <link rel="manifest" href="manifest.json" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = { darkMode: 'class' };
+  </script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body class="min-h-screen flex flex-col pb-28 bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-50 transition-colors">
+
+  <!-- Top Header & 3-Tab Navigation -->
+  <header class="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-sm shadow-blue-600/20">
+            <i data-lucide="file-stack" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h1 class="text-base font-bold tracking-tight leading-tight">PDF Studio</h1>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400" id="storageStatusText">Offline PWA · Tayyor</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <span class="md:hidden text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300" id="mobileHeaderStat">
+            0 rasm
+          </span>
+          <!-- Day / Night Toggle (Mobile Top-Right) -->
+          <button id="btnThemeToggleMobile" type="button"
+            class="md:hidden p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
+            title="Kunduzgi / Tungi rejim">
+            <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+            <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <nav class="grid grid-cols-3 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl flex-1 md:min-w-[420px]" role="tablist">
+          <button id="tabCreate" type="button" role="tab" aria-selected="true"
+            class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm">
+            <i data-lucide="images" class="w-4 h-4 shrink-0"></i>
+            <span class="truncate">Rasmlardan PDF</span>
+          </button>
+          <button id="tabCompress" type="button" role="tab" aria-selected="false"
+            class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
+            <i data-lucide="minimize-2" class="w-4 h-4 shrink-0"></i>
+            <span class="truncate">PDF Siqish</span>
+          </button>
+          <button id="tabProjects" type="button" role="tab" aria-selected="false"
+            class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
+            <i data-lucide="folder-kanban" class="w-4 h-4 shrink-0"></i>
+            <span class="truncate">Loyihalar</span>
+            <span id="projectsCountBadge" class="hidden px-1.5 py-0.5 text-[10px] rounded-full bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300">0</span>
+          </button>
+        </nav>
+
+        <!-- Day / Night Toggle (Desktop Top-Right) -->
+        <button id="btnThemeToggleDesktop" type="button"
+          class="hidden md:flex p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
+          title="Kunduzgi / Tungi rejim">
+          <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+          <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 pt-5">
+    <!-- PAGE 1: IMAGES TO PDF -->
+    <section id="pageCreate" class="space-y-4">
+      <div id="activeProjectBanner" class="hidden bg-blue-50/80 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 px-4 py-2.5 rounded-2xl flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>
+          <span class="text-xs sm:text-sm text-slate-600 dark:text-slate-300">Faol loyiha:</span>
+          <span id="activeProjectNameLabel" class="text-sm font-bold text-blue-950 dark:text-blue-200"></span>
+        </div>
+        <button id="btnNewProject" type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-blue-100/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-slate-700 text-xs font-semibold transition-colors">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+          <span>Yangi loyiha</span>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <button id="btnOpenCamera" type="button"
+          class="group flex items-center justify-center gap-3 px-5 py-4 rounded-2xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-semibold shadow-sm shadow-blue-600/20 transition-all">
+          <div class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center">
+            <i data-lucide="camera" class="w-5 h-5"></i>
+          </div>
+          <div class="text-left">
+            <div class="text-sm font-semibold">Kamera bilan olish</div>
+            <div class="text-xs text-blue-100 font-normal">Ketma-ket uzluksiz suratga olish</div>
+          </div>
+        </button>
+
+        <button id="btnOpenGallery" type="button"
+          class="group flex items-center justify-center gap-3 px-5 py-4 rounded-2xl bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 active:scale-[0.99] font-semibold border border-slate-200 dark:border-slate-800 shadow-sm transition-all">
+          <div class="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+            <i data-lucide="folder-plus" class="w-5 h-5"></i>
+          </div>
+          <div class="text-left">
+            <div class="text-sm font-semibold">Xotiradan yuklash</div>
+            <div class="text-xs text-slate-500 dark:text-slate-400 font-normal">100 tagacha rasmni birdan tanlash</div>
+          </div>
+        </button>
+        <input id="fileInputImages" type="file" accept="image/*" multiple class="hidden" />
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-white dark:bg-slate-900 px-4 py-3 rounded-2xl border border-slate-200 dark:border-slate-800">
+        <div class="flex items-center gap-2 text-sm">
+          <span class="font-semibold" id="photoCountLabel">0 ta rasm</span>
+          <span class="text-slate-300 dark:text-slate-700">•</span>
+          <span class="text-slate-500 dark:text-slate-400 text-xs sm:text-sm" id="estPdfSizeLabel">Taxminiy: 0 MB</span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="inline-flex p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg text-xs font-medium" title="PDF sahifa o‘lchami">
+            <button id="fmtOriginal" type="button" class="px-2.5 py-1 rounded-md bg-white dark:bg-slate-700 shadow-xs font-semibold">
+              Asl o‘lcham
+            </button>
+            <button id="fmtA4" type="button" class="px-2.5 py-1 rounded-md text-slate-600 dark:text-slate-400">
+              A4
+            </button>
+          </div>
+
+          <button id="btnClearPhotos" type="button"
+            class="hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            <span>Tozalash</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="emptyCreateState" class="bg-white dark:bg-slate-900 border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-3xl p-8 sm:p-12 text-center">
+        <div class="w-14 h-14 mx-auto mb-4 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center">
+          <i data-lucide="image-plus" class="w-7 h-7"></i>
+        </div>
+        <h2 class="text-base font-semibold mb-1">Yangi loyiha boshlang</h2>
+        <p class="text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+          «Kamera bilan olish» yoki «Xotiradan yuklash» tugmasini bosing — avval fayl nomini kiritasiz, so‘ng barcha rasmlar shu loyihada saqlanadi.
+        </p>
+      </div>
+
+      <div id="photoGrid" class="hidden grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"></div>
+    </section>
+
+    <!-- PAGE 2: COMPRESS PDF -->
+    <section id="pageCompress" class="hidden space-y-5">
+      <div id="pdfDropzone"
+        class="bg-white dark:bg-slate-900 border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-blue-500 rounded-3xl p-7 sm:p-10 text-center transition-colors cursor-pointer">
+        <input id="fileInputPdf" type="file" accept="application/pdf" class="hidden" />
+        <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+          <i data-lucide="file-up" class="w-7 h-7"></i>
+        </div>
+        <h2 class="text-base font-semibold mb-1">PDF faylni shu yerga tashlang yoki tanlang</h2>
+        <p class="text-sm text-slate-500 dark:text-slate-400 mb-4">Yoki 1-sahifada tayyorlangan PDFni to‘g‘ridan-to‘g‘ri shu yerga yuboring</p>
+        <button id="btnSelectPdf" type="button"
+          class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition-colors">
+          Fayl tanlash
+        </button>
+      </div>
+
+      <div id="compressWorkspace" class="hidden space-y-4 animate-pop">
+        <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-11 h-11 rounded-xl bg-rose-50 dark:bg-rose-950 text-rose-600 flex items-center justify-center shrink-0">
+              <i data-lucide="file-text" class="w-5 h-5"></i>
+            </div>
+            <div class="min-w-0">
+              <div id="pdfFileName" class="text-sm font-semibold truncate">fayl.pdf</div>
+              <div id="pdfFileMeta" class="text-xs text-slate-500 dark:text-slate-400">0 sahifa · Asl hajm: 0 MB</div>
+            </div>
+          </div>
+          <button id="btnRemovePdf" type="button"
+            class="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors" title="Faylni olib tashlash">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <div>
+          <h3 class="text-sm font-semibold mb-2.5">Siqish darajasini tanlang</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3" id="presetCardsContainer">
+            <button type="button" data-preset="high"
+              class="preset-card text-left p-4 rounded-2xl border-2 border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-blue-400 transition-all">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-sm font-bold">Yuqori sifat</span>
+                <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800" data-est="high">~0 MB</span>
+              </div>
+              <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">1400 px · JPEG 72%. Mayda matn va chizmalar tiniq qoladi.</p>
+            </button>
+
+            <button type="button" data-preset="balanced"
+              class="preset-card text-left p-4 rounded-2xl border-2 border-blue-600 bg-blue-50/40 dark:bg-blue-950/30 transition-all relative">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-sm font-bold text-blue-700 dark:text-blue-300">Muvozanatli</span>
+                <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300" data-est="balanced">~0 MB</span>
+              </div>
+              <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">1050 px · JPEG 52%. O‘qishga qulay, hajmi 6–8x kichrayadi.</p>
+              <span class="inline-block mt-2 text-[11px] font-semibold text-blue-600 dark:text-blue-400">Tavsiya etiladi</span>
+            </button>
+
+            <button type="button" data-preset="max"
+              class="preset-card text-left p-4 rounded-2xl border-2 border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-blue-400 transition-all">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-sm font-bold">Maksimal siqish</span>
+                <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300" data-est="max">~0 MB</span>
+              </div>
+              <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">760 px · JPEG 32%. 50–150 MB faylni ~3–6 MB gacha tushiradi.</p>
+            </button>
+          </div>
+        </div>
+
+        <div id="compressActionBox">
+          <button id="btnStartCompress" type="button"
+            class="w-full py-3.5 px-6 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm shadow-sm shadow-blue-600/20 flex items-center justify-center gap-2 transition-all">
+            <i data-lucide="zap" class="w-4 h-4"></i>
+            <span>PDF hajmini kichraytirish</span>
+          </button>
+        </div>
+
+        <div id="compressProgressBox" class="hidden bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-2.5">
+          <div class="flex items-center justify-between text-sm">
+            <span class="font-semibold" id="compressProgressText">Siqilmoqda...</span>
+            <span class="font-bold text-blue-600" id="compressProgressPct">0%</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+            <div id="compressProgressBar" class="h-full bg-blue-600 rounded-full transition-all duration-150" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div id="compressResultBox" class="hidden bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 p-5 rounded-2xl space-y-4 animate-pop">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                <i data-lucide="check" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <div class="text-sm font-bold">PDF muvaffaqiyatli siqildi!</div>
+                <div id="compressResultSummary" class="text-xs text-emerald-700 dark:text-emerald-300 font-medium">0 MB → 0 MB</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="btnRecompress" type="button"
+                class="px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-emerald-200 dark:border-slate-700 text-xs font-semibold transition-colors">
+                Qayta siqish
+              </button>
+              <button id="btnDownloadCompressed" type="button"
+                class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition-colors">
+                <i data-lucide="download" class="w-4 h-4"></i>
+                <span>Yuklab olish</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 3: PROJECTS -->
+    <section id="pageProjects" class="hidden space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-bold">Saqlangan loyihalar</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Har bir loyihada rasmlar, Asl PDF va Siqilgan PDF saqlanadi</p>
+        </div>
+        <button id="btnCreateProjectFromList" type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>Yangi loyiha</span>
+        </button>
+      </div>
+
+      <div id="emptyProjectsState" class="bg-white dark:bg-slate-900 border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-3xl p-10 text-center">
+        <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center">
+          <i data-lucide="folder-open" class="w-6 h-6"></i>
+        </div>
+        <h3 class="text-sm font-semibold mb-1">Hozircha loyihalar yo‘q</h3>
+        <p class="text-xs text-slate-500 dark:text-slate-400">«Rasmlardan PDF» bo‘limida yangi loyiha yarating — barcha fayllar shu yerda saqlanadi.</p>
+      </div>
+
+      <div id="projectsList" class="grid grid-cols-1 gap-3"></div>
+    </section>
+  </main>
+
+  <!-- Sticky Bottom Bar -->
+  <div id="stickyCreateBar"
+    class="hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-4 py-3 shadow-lg">
+    <div class="max-w-5xl mx-auto flex items-center justify-between gap-3">
+      <div>
+        <div class="text-sm font-bold" id="stickyCountText">0 ta rasm</div>
+        <div class="text-xs text-slate-500 dark:text-slate-400" id="stickySizeText">~0 MB PDF</div>
+      </div>
+
+      <button id="btnGeneratePdf" type="button"
+        class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm shadow-blue-600/20 transition-all">
+        <i data-lucide="file-check-2" class="w-4 h-4"></i>
+        <span id="btnGeneratePdfLabel">PDF yaratish</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- MODALS -->
+  <div id="nameModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full p-6 shadow-xl space-y-4 animate-pop border border-slate-200 dark:border-slate-800">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold">Fayl nomini kiriting</h3>
+        <button id="btnCloseNameModal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slate-500 dark:text-slate-400">
+        Barcha rasmlar va tayyor PDF fayllar shu loyiha ichida saqlanadi. Takroriy nom avtomatik raqamlanadi (masalan: <span class="font-semibold">Fizika1</span>).
+      </p>
+      <div>
+        <input id="projectNameInput" type="text" maxlength="60" placeholder="Masalan: Fizika konspekt"
+          class="w-full px-4 py-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 focus:border-blue-600 outline-none text-sm font-medium" />
+        <p id="projectNameError" class="hidden text-xs text-rose-600 mt-1.5 font-medium">Iltimos, fayl nomini kiriting</p>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button id="btnCancelNameModal" type="button" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+          Bekor qilish
+        </button>
+        <button id="btnConfirmNameModal" type="button" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">
+          Davom etish
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CapCut-style 4-corner interactive Crop Modal -->
+  <div id="cropModal" class="hidden fixed inset-0 z-50 bg-slate-950 flex flex-col">
+    <div class="flex items-center justify-between px-4 py-3 bg-slate-900 text-white border-b border-slate-800">
+      <button id="btnCloseCrop" type="button" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-medium">
+        Bekor qilish
+      </button>
+      <span class="text-sm font-semibold">Burchaklardan tortib qirqing</span>
+      <button id="btnSaveCrop" type="button" class="px-4 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-xs font-semibold">
+        Saqlash
+      </button>
+    </div>
+    <div class="flex-1 flex items-center justify-center p-4 overflow-hidden">
+      <canvas id="cropCanvas" class="max-w-full max-h-full rounded-lg shadow-2xl touch-none cursor-crosshair"></canvas>
+    </div>
+    <div class="bg-slate-900 border-t border-slate-800 px-4 py-3 flex flex-wrap items-center justify-center gap-2 text-xs text-white">
+      <button type="button" data-crop-preset="full" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20">Asl holi</button>
+      <button type="button" data-crop-preset="trim" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20">10% kesish</button>
+      <button id="btnCropRotate" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700">
+        <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
+        <span>90° aylantirish</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Camera Modal -->
+  <div id="cameraModal" class="hidden fixed inset-0 z-50 bg-slate-950 flex flex-col">
+    <div class="flex items-center justify-between px-4 py-3 text-white bg-black/40 backdrop-blur-sm">
+      <button id="btnCloseCamera" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-sm font-medium">
+        <i data-lucide="x" class="w-4 h-4"></i>
+        <span>Yopish</span>
+      </button>
+      <div class="text-xs font-medium px-3 py-1 rounded-full bg-white/10 text-slate-200" id="cameraProjectBadge">
+        Uzluksiz suratga olish
+      </div>
+      <button id="btnCameraDone" type="button" class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-sm font-semibold">
+        Tayyor (<span id="camCountBadge">0</span>)
+      </button>
+    </div>
+
+    <div class="flex-1 relative flex items-center justify-center overflow-hidden bg-slate-900">
+      <video id="cameraVideo" autoplay playsinline muted class="w-full h-full object-cover"></video>
+      <div id="cameraFlash" class="pointer-events-none fixed inset-0 bg-white opacity-0 transition-opacity duration-150"></div>
+    </div>
+
+    <div class="bg-black/80 backdrop-blur-md px-4 pt-3 pb-6 space-y-4">
+      <div id="cameraFilmstrip" class="flex items-center gap-2 overflow-x-auto no-scrollbar min-h-[52px]">
+        <span class="text-xs text-slate-400 mx-auto">Olingan rasmlar shu yerda ketma-ket ko‘rinadi</span>
+      </div>
+      <div class="flex items-center justify-center">
+        <button id="btnShutter" type="button"
+          class="w-16 h-16 rounded-full border-4 border-white bg-white/20 hover:bg-white/30 active:scale-90 flex items-center justify-center transition-transform"
+          title="Rasmga olish">
+          <div class="w-12 h-12 rounded-full bg-white"></div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PDF Created Modal -->
+  <div id="pdfReadyModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full p-6 shadow-xl space-y-4 animate-pop border border-slate-200 dark:border-slate-800">
+      <div class="w-12 h-12 rounded-2xl bg-emerald-100 dark:bg-emerald-950 text-emerald-600 flex items-center justify-center">
+        <i data-lucide="file-check-2" class="w-6 h-6"></i>
+      </div>
+      <div>
+        <h3 class="text-lg font-bold">Asl PDF tayyor!</h3>
+        <p id="pdfReadyDesc" class="text-sm text-slate-600 dark:text-slate-300 mt-1">Loyiha xotiraga saqlandi.</p>
+      </div>
+      <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
+        <button id="btnDownloadCreatedPdf" type="button"
+          class="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span>Yuklab olish</span>
+        </button>
+        <button id="btnSendToCompress" type="button"
+          class="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-sm font-semibold">
+          <i data-lucide="minimize-2" class="w-4 h-4"></i>
+          <span>2-sahifada siqish</span>
+        </button>
+      </div>
+      <button id="btnCloseReadyModal" type="button" class="w-full py-2 text-xs font-medium text-slate-500 hover:text-slate-800 dark:hover:text-white">
+        Yopish
+      </button>
+    </div>
+  </div>
+
+  <!-- Confirm Modal -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-sm w-full p-6 shadow-xl space-y-4 animate-pop border border-slate-200 dark:border-slate-800">
+      <div class="w-10 h-10 rounded-xl bg-rose-100 dark:bg-rose-950 text-rose-600 flex items-center justify-center">
+        <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+      </div>
+      <div>
+        <h3 id="confirmTitle" class="text-base font-bold">Tasdiqlang</h3>
+        <p id="confirmMessage" class="text-xs text-slate-600 dark:text-slate-400 mt-1"></p>
+      </div>
+      <div class="flex items-center justify-end gap-2">
+        <button id="btnConfirmCancel" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+          Bekor qilish
+        </button>
+        <button id="btnConfirmOk" type="button" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold">
+          Ha, o‘chirish
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="hidden fixed top-16 right-4 z-50 bg-slate-900 dark:bg-slate-800 text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-3 border border-slate-700">
+    <span id="toastText"></span>
+    <button id="toastUndoBtn" type="button" class="hidden text-blue-400 hover:text-blue-300 font-bold underline">
+      Bekor qilish
+    </button>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
