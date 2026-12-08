@@ -1,35 +1,40 @@
-name: Build & Test Android APK
+name: Build iOS App
 
 on:
   push:
-    branches: [ main, master ]
-  workflow_dispatch:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
+  build-ios:
+    runs-on: macos-latest
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
-        with:
-          java-version: '17'
-          distribution: 'temurin'
+      - name: Select Xcode version
+        run: sudo xcode-select -s /Applications/Xcode.app/Contents/Developer || true
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
+      # Agar loyihada CocoaPods ishlatilsa, quyidagi qadamni izohdan chiqaring:
+      # - name: Install CocoaPods dependencies
+      #   run: pod install
 
-      - name: Extract & Build APK
+      - name: Build iOS app for Simulator (no signing required)
         run: |
-          unzip -o *.zip
-          cd PDFStudioPro
-          gradle testDebugUnitTest assembleDebug
+          xcodebuild build \
+            -project "YourApp.xcodeproj" \
+            -scheme "YourApp" \
+            -sdk iphonesimulator \
+            -configuration Debug \
+            CODE_SIGNING_ALLOWED=NO
 
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: PDFStudioPro-debug-apk
-          path: "**/app/build/outputs/apk/debug/app-debug.apk"
+      # Agar loyiha .xcworkspace ishlatadi (masalan, CocoaPods yoki SPM workspace):
+      # xcodebuild build \
+      #   -workspace "YourApp.xcworkspace" \
+      #   -scheme "YourApp" \
+      #   -sdk iphonesimulator \
+      #   -configuration Debug \
+      #   CODE_SIGNING_ALLOWED=NO
+      
